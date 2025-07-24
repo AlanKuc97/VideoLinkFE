@@ -10,19 +10,19 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Loader2, Compass, WifiOff, MapPinOff } from 'lucide-react';
+import { Loader2, Compass, MapPinOff } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getPartner, searchUsers } from '@/lib/api/core.api';
-import type { Partner } from '@/lib/types';
+import type { Partner, CreateSearchUserResponse } from '@/lib/types';
 import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';
-import { UUID } from 'crypto';
 
 type SearchState = 'idle' | 'locating' | 'searching' | 'error';
 
 export default function HomePage() {
   const [searchState, setSearchState] = useState<SearchState>('idle');
   const [searchUserId, setSearchUserId] = useState<string | null>(null);
+  const [mySignalId, setMySignalId] = useState<string | null>(null);
   const [radiusKm, setRadiusKm] = useState([10]);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const router = useRouter();
@@ -30,26 +30,29 @@ export default function HomePage() {
 
   useEffect(() => {
     let intervalId: NodeJS.Timeout | null = null;
-    if (searchState === 'searching' && searchUserId) {
+
+    if (searchState === 'searching' && searchUserId && mySignalId) {
       intervalId = setInterval(async () => {
         try {
           const partner: Partner | null = await getPartner(searchUserId);
-          if (partner) {
+          if (partner && partner.signal_id) {
             if (intervalId) clearInterval(intervalId);
             setSearchState('idle');
             setSearchUserId(null);
+
             toast({
               title: 'Partner Found!',
               description: `Connecting with ${partner.name}.`,
             });
-            // The user who initiates the search is the "initiator" of the WebRTC call
-            router.push(`/chat/${partner.signal_id}?initiator=true`);
+
+            router.push(
+              `/chat/${partner.signal_id}?initiator=true&mySignalId=${mySignalId}`
+            );
           }
         } catch (error) {
-          // It's normal to get 404s while polling, so we don't show an error toast here.
           console.log('No partner found yet...');
         }
-      }, 5000); // Poll every 5 seconds
+      }, 3000);
     }
 
     return () => {
@@ -57,36 +60,35 @@ export default function HomePage() {
         clearInterval(intervalId);
       }
     };
-  }, [searchState, searchUserId, router, toast]);
+  }, [searchState, searchUserId, mySignalId, router, toast]);
 
   const handleFindPartner = () => {
     setSearchState('locating');
-    setErrorDetails(null); // Reset previous errors
+    setErrorDetails(null);
+
     const options = {
-      enableHighAccuracy: false, // More reliable on mobile, uses Wi-Fi/cellular
-      timeout: 10000, // 10 seconds
-      maximumAge: 60000, // Allow caching location for 1 minute to improve speed
+      enableHighAccuracy: true,
+      timeout: 10000, // Increased timeout
+      maximumAge: 0,
     };
+
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         try {
+          setSearchState('searching');
           const { latitude, longitude } = position.coords;
-          // This signal_id should be robustly unique for the WebRTC session.
-          const signal_id = `session_${Date.now()}_${Math.random()
-            .toString(36)
-            .substring(2, 9)}`;
-          const res: UUID | null = await searchUsers({
+
+          const res: CreateSearchUserResponse | null = await searchUsers({
             latitude,
             longitude,
             radius_km: radiusKm[0],
-            signal_id,
           });
 
-          if (res) {
-            setSearchUserId(res);
-            setSearchState('searching');
+          if (res && res.id && res.signal_id) {
+            setSearchUserId(res.id);
+            setMySignalId(res.signal_id);
           } else {
-            throw new Error('Failed to start search. Please try again.');
+            throw new Error('Server did not provide a search ID or signal ID.');
           }
         } catch (error: any) {
           const errorMessage =
@@ -207,7 +209,8 @@ export default function HomePage() {
             Ready to Connect?
           </CardTitle>
           <CardDescription>
-            Click the button below to find a random partner to video chat with.
+            Adjust your search radius and click below to find a random partner
+            to video chat with.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center justify-center p-8 min-h-[200px]">

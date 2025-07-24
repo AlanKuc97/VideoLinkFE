@@ -15,3 +15,15 @@ export interface Partner {
   name: string;
   signal_id: string;
 }
+
+export interface SignalPayload {
+  type: 'offer' | 'answer' | 'ice-candidate';
+  senderId: string;
+  targetId: string;
+  payload: RTCSessionDescriptionInit | RTCIceCandidate;
+}
+
+export interface CreateSearchUserResponse {
+  id: string;
+  signal_id: string;
+}
