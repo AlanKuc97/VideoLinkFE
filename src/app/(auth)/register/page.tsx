@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
+import { subYears } from 'date-fns';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -27,15 +28,23 @@ import { useAuth } from '@/hooks/useAuth';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
+const MINIMUM_AGE = 18;
+
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
   email: z.string().email({ message: 'Please enter a valid email.' }),
   password: z
     .string()
-    .min(8, { message: 'Password must be at least 8 characters.' }),
-  date_of_birth: z.string().refine((val) => !isNaN(Date.parse(val)), {
-    message: 'Please enter a valid date.',
-  }),
+    .min(8, { message: 'Password must be at least 8 characters.' })
+    .max(72, { message: 'Password must be at most 72 characters.' }),
+  date_of_birth: z
+    .string()
+    .refine((val) => !isNaN(Date.parse(val)), {
+      message: 'Please enter a valid date.',
+    })
+    .refine((val) => new Date(val) <= subYears(new Date(), MINIMUM_AGE), {
+      message: `You must be at least ${MINIMUM_AGE} years old.`,
+    }),
 });
 
 export default function RegisterPage() {

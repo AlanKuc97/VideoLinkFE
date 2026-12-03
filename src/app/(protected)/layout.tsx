@@ -1,5 +1,5 @@
-
-import { Header } from "@/components/Header";
+import { Header } from '@/components/Header';
+import { CallProvider } from '@/context/CallContext';
 
 export default function ProtectedLayout({
   children,
@@ -7,11 +7,11 @@ export default function ProtectedLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative flex min-h-screen w-full flex-col">
-      <Header />
-      <main className="flex-1">
-        {children}
-      </main>
-    </div>
+    <CallProvider>
+      <div className="relative flex min-h-screen w-full flex-col">
+        <Header />
+        <main className="flex-1">{children}</main>
+      </div>
+    </CallProvider>
   );
 }

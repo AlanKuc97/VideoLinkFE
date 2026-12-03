@@ -15,7 +15,7 @@ export function VideoPlayer({ stream, isMuted = false, isPlaceholder = false }: 
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    if (videoRef.current && stream) {
+    if (videoRef.current) {
       videoRef.current.srcObject = stream;
     }
   }, [stream]);

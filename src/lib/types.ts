@@ -10,20 +10,42 @@ export interface Tokens {
   refresh_token: string;
 }
 
-export interface Partner {
-  user_id: string;
-  name: string;
-  signal_id: string;
+export interface AccessToken {
+  token: string;
 }
 
-export interface SignalPayload {
-  type: 'offer' | 'answer' | 'ice-candidate';
-  senderId: string;
-  targetId: string;
-  payload: RTCSessionDescriptionInit | RTCIceCandidate;
+export interface Interest {
+  id: string;
+  name: string;
+}
+
+export interface Partner {
+  name: string;
+  signal_id: string;
+  /** Whether we are the side that sends the offer. */
+  caller: boolean;
+  common_interest_count: number;
 }
 
 export interface CreateSearchUserResponse {
   id: string;
   signal_id: string;
 }
+
+/** Signaling messages are camelCase, unlike the REST API. */
+export type SignalMessage =
+  | {
+      type: 'offer' | 'answer';
+      senderId: string;
+      payload: RTCSessionDescriptionInit;
+    }
+  | {
+      type: 'ice-candidate';
+      senderId: string;
+      payload: RTCIceCandidateInit;
+    }
+  | { type: 'peer-left'; senderId: string }
+  | {
+      type: 'error';
+      payload: 'invalid-message' | 'not-matched' | 'peer-unavailable';
+    };
