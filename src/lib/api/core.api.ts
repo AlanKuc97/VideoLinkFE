@@ -1,4 +1,4 @@
-import type { CreateSearchUserResponse, Interest, Partner } from '@/lib/types';
+import type { CreateSearchResponse, Interest, Match } from '@/lib/types';
 import apiClient, { ApiError } from '../apiClient';
 
 interface SearchUsersPayload {
@@ -7,25 +7,23 @@ interface SearchUsersPayload {
   radius_km: number;
 }
 
-export const searchUsers = (
+export const createSearch = (
   data: SearchUsersPayload
-): Promise<CreateSearchUserResponse> => {
-  return apiClient('/core/v1/search-users', {
+): Promise<CreateSearchResponse> => {
+  return apiClient('/core/v1/searches', {
     method: 'POST',
     body: JSON.stringify(data),
   });
 };
 
 export const cancelSearch = (): Promise<null> => {
-  return apiClient('/core/v1/search-users/clean', { method: 'DELETE' });
+  return apiClient('/core/v1/searches/me', { method: 'DELETE' });
 };
 
-/** Resolves to null while nobody is available. */
-export const getPartner = async (
-  searchUserId: string
-): Promise<Partner | null> => {
+/** Returns the current match, reserving one if needed; null while nobody is available. */
+export const requestMatch = async (searchId: string): Promise<Match | null> => {
   try {
-    return await apiClient(`/core/v1/partners/${searchUserId}`);
+    return await apiClient(`/core/v1/searches/${searchId}/match`, { method: 'POST' });
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;

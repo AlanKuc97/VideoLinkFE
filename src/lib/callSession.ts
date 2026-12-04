@@ -1,7 +1,7 @@
-import { cancelSearch, getIceServers, getPartner, searchUsers } from './api/core.api';
+import { cancelSearch, createSearch, getIceServers, requestMatch } from './api/core.api';
 import { ApiError } from './apiClient';
 import { AuthTokenManager } from './authTokenManager';
-import type { Partner, SignalMessage } from './types';
+import type { Match, SignalMessage } from './types';
 
 export type CallStatus =
   | 'idle'
@@ -14,7 +14,7 @@ export type CallStatus =
 
 export interface CallState {
   status: CallStatus;
-  partner: Partner | null;
+  match: Match | null;
   localStream: MediaStream | null;
   remoteStream: MediaStream | null;
   error: string | null;
@@ -22,7 +22,7 @@ export interface CallState {
 
 export const IDLE_STATE: CallState = {
   status: 'idle',
-  partner: null,
+  match: null,
   localStream: null,
   remoteStream: null,
   error: null,
@@ -73,7 +73,7 @@ export class CallSession {
       if (this.ended) return;
       this.iceServers = await getIceServers();
       if (this.ended) return;
-      const search = await searchUsers({ latitude, longitude, radius_km: radiusKm });
+      const search = await createSearch({ latitude, longitude, radius_km: radiusKm });
       if (this.ended) {
         await cancelSearch();
         return;
@@ -156,22 +156,22 @@ export class CallSession {
       this.handleError(message.payload);
       return;
     }
-    if (message.type === 'peer-left') {
+    if (message.type === 'partner-left') {
       this.early = this.early.filter(
         (early) => 'senderId' in early && early.senderId !== message.senderId
       );
-      if (message.senderId !== this.state.partner?.signal_id) return;
+      if (message.senderId !== this.state.match?.partner.signal_id) return;
       if (this.answered) this.end('partner-left');
       else this.backToSearching();
       return;
     }
-    if (!this.state.partner) {
+    if (!this.state.match) {
       // The caller was faster than our next poll
       this.early.push(message);
       if (message.type === 'offer') this.poll();
       return;
     }
-    if (message.senderId !== this.state.partner.signal_id) return;
+    if (message.senderId !== this.state.match.partner.signal_id) return;
 
     switch (message.type) {
       case 'offer':
@@ -192,8 +192,8 @@ export class CallSession {
 
   private handleError(code: string) {
     console.warn('Signaling error:', code);
-    // When the partner is gone, peer-left follows, so only a lost match needs handling here
-    if (code !== 'not-matched' || !this.state.partner) return;
+    // When the partner is gone, partner-left follows, so only a lost match needs handling here
+    if (code !== 'not-matched' || !this.state.match) return;
     if (!this.answered) this.backToSearching();
     else if (this.state.status === 'connecting') this.end('partner-left');
   }
@@ -206,7 +206,7 @@ export class CallSession {
     this.closePeerConnection();
     this.answered = false;
     this.pendingCandidates = [];
-    this.update({ status: 'searching', partner: null, remoteStream: null });
+    this.update({ status: 'searching', match: null, remoteStream: null });
     this.schedulePoll(0);
   }
 
@@ -216,13 +216,13 @@ export class CallSession {
   }
 
   private async poll() {
-    if (this.ended || this.polling || this.state.partner) return;
+    if (this.ended || this.polling || this.state.match) return;
     clearTimeout(this.pollTimer);
     this.polling = true;
     try {
-      const partner = await getPartner(this.searchId);
+      const match = await requestMatch(this.searchId);
       this.failedPolls = 0;
-      if (partner) this.enqueue(() => this.startConnecting(partner));
+      if (match) this.enqueue(() => this.startConnecting(match));
     } catch (error) {
       // 409: the server has not registered our new socket yet
       const notConnectedYet = error instanceof ApiError && error.status === 409;
@@ -235,18 +235,18 @@ export class CallSession {
     }
   }
 
-  private async startConnecting(partner: Partner) {
-    if (this.state.partner) return;
+  private async startConnecting(match: Match) {
+    if (this.state.match) return;
     clearTimeout(this.pollTimer);
-    this.update({ status: 'connecting', partner });
+    this.update({ status: 'connecting', match });
     this.answerTimer = setTimeout(
       () => this.enqueue(() => this.backToSearching()),
       ANSWER_TIMEOUT_MS
     );
-    if (partner.caller) {
-      const pc = this.createPeerConnection(partner.signal_id);
+    if (match.caller) {
+      const pc = this.createPeerConnection(match.partner.signal_id);
       await pc.setLocalDescription(await pc.createOffer());
-      this.send('offer', partner.signal_id, pc.localDescription);
+      this.send('offer', match.partner.signal_id, pc.localDescription);
     }
     const early = this.early;
     this.early = [];
@@ -276,14 +276,15 @@ export class CallSession {
   }
 
   private async acceptOffer(offer: RTCSessionDescriptionInit) {
-    const partner = this.state.partner;
-    if (!partner || partner.caller) return;
-    const pc = this.createPeerConnection(partner.signal_id);
+    const match = this.state.match;
+    if (!match || match.caller) return;
+    const partnerId = match.partner.signal_id;
+    const pc = this.createPeerConnection(partnerId);
     await pc.setRemoteDescription(offer);
     await this.addPendingCandidates();
     const answer = await pc.createAnswer();
     // The answer starts the call on the server, so it must go out before our candidates
-    this.send('answer', partner.signal_id, answer);
+    this.send('answer', partnerId, answer);
     this.markAnswered();
     await pc.setLocalDescription(answer);
   }
