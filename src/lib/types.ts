@@ -19,15 +19,21 @@ export interface Interest {
   name: string;
 }
 
+/** The other user in a match. */
 export interface Partner {
   name: string;
   signal_id: string;
-  /** Whether we are the side that sends the offer. */
-  caller: boolean;
-  common_interest_count: number;
 }
 
-export interface CreateSearchUserResponse {
+/** A match as seen from our side. */
+export interface Match {
+  partner: Partner;
+  /** Whether we are the side that sends the offer. */
+  caller: boolean;
+  shared_interest_count: number;
+}
+
+export interface CreateSearchResponse {
   id: string;
   signal_id: string;
 }
@@ -44,8 +50,8 @@ export type SignalMessage =
       senderId: string;
       payload: RTCIceCandidateInit;
     }
-  | { type: 'peer-left'; senderId: string }
+  | { type: 'partner-left'; senderId: string }
   | {
       type: 'error';
-      payload: 'invalid-message' | 'not-matched' | 'peer-unavailable';
+      payload: 'invalid-message' | 'not-matched' | 'partner-unavailable';
     };

@@ -9,7 +9,7 @@ import { VideoPlayer } from '@/components/VideoPlayer';
 import { useCall } from '@/context/CallContext';
 
 export default function ChatPage() {
-  const { status, partner, localStream, remoteStream, findPartner, leave } =
+  const { status, match, localStream, remoteStream, findPartner, leave } =
     useCall();
   const router = useRouter();
   const [isMuted, setIsMuted] = useState(false);
@@ -40,7 +40,7 @@ export default function ChatPage() {
         <Card className="w-full max-w-md text-center shadow-lg">
           <CardHeader>
             <CardTitle className="font-headline text-2xl">
-              {partner?.name ?? 'Your partner'} left
+              {match?.partner.name ?? 'Your partner'} left
             </CardTitle>
           </CardHeader>
           <CardContent className="flex justify-center gap-4">
@@ -56,13 +56,13 @@ export default function ChatPage() {
 
   return (
     <div className="container mx-auto p-4 h-[calc(100vh-4rem)] flex flex-col">
-      {partner && (
+      {match && (
         <p className="pb-2 text-center">
-          <span className="font-semibold">{partner.name}</span>
-          {partner.common_interest_count > 0 && (
+          <span className="font-semibold">{match.partner.name}</span>
+          {match.shared_interest_count > 0 && (
             <span className="text-muted-foreground">
               {' '}
-              · shared interests: {partner.common_interest_count}
+              · shared interests: {match.shared_interest_count}
             </span>
           )}
         </p>

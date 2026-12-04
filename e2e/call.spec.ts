@@ -92,6 +92,6 @@ test('cancelling leaves the pool and releases the camera', async ({ browser }) =
   expect((await tracks(ann)).every((track) => track.readyState === 'ended')).toBe(true);
 
   const other = await rawSearcher(await newUser('Other'), location);
-  await expect.poll(async () => (await other.getPartner()).status).toBe(404);
+  await expect.poll(async () => (await other.requestMatch()).status).toBe(404);
   other.socket.close();
 });

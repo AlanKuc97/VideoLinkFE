@@ -114,7 +114,7 @@ export async function expectRemoteVideo(page: Page) {
 export async function rawSearcher(user: TestUser, location: Location) {
   const search = await api(
     'POST',
-    '/core/v1/search-users',
+    '/core/v1/searches',
     { ...location, radius_km: 10 },
     user.accessToken
   );
@@ -127,7 +127,7 @@ export async function rawSearcher(user: TestUser, location: Location) {
   });
   return {
     socket,
-    getPartner: () =>
-      api('GET', `/core/v1/partners/${search.body.id}`, undefined, user.accessToken),
+    requestMatch: () =>
+      api('POST', `/core/v1/searches/${search.body.id}/match`, undefined, user.accessToken),
   };
 }
