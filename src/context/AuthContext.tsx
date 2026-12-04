@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { loginUser, registerUser } from '@/lib/api/auth.api';
 import { AuthTokenManager } from '@/lib/authTokenManager';
 import { useToast } from '@/hooks/use-toast';
-import Cookies from 'js-cookie';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -29,10 +28,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const token = AuthTokenManager.getAccessToken();
     if (token) {
       setIsAuthenticated(true);
-      Cookies.set('authenticated', 'true', { expires: 7, path: '/' });
     } else {
       setIsAuthenticated(false);
-      Cookies.remove('authenticated', { path: '/' });
+      AuthTokenManager.clearTokens();
     }
     setIsLoading(false);
   }, []);
@@ -42,7 +40,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const { access_token, refresh_token } = await loginUser(data);
       AuthTokenManager.setTokens(access_token, refresh_token);
       setIsAuthenticated(true);
-      Cookies.set('authenticated', 'true', { expires: 7, path: '/' });
       return true;
     } catch (error: any) {
       toast({
@@ -77,7 +74,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = () => {
     AuthTokenManager.clearTokens();
     setIsAuthenticated(false);
-    Cookies.remove('authenticated', { path: '/' });
     router.push('/login');
   };
 

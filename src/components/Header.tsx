@@ -4,7 +4,8 @@
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from './ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
-import { User as UserIcon, LogOut } from 'lucide-react';
+import { Heart, User as UserIcon, LogOut } from 'lucide-react';
+import Link from 'next/link';
 import { Logo } from './Logo';
 
 export function Header() {
@@ -25,6 +26,12 @@ export function Header() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild>
+                <Link href="/interests">
+                  <Heart className="mr-2 h-4 w-4" />
+                  <span>Interests</span>
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={logout}>
                 <LogOut className="mr-2 h-4 w-4" />
                 <span>Log out</span>
