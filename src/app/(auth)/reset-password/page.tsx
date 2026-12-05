@@ -89,9 +89,9 @@ function ResetPasswordCard() {
   }
 
   return (
-    <Card>
+    <Card className="p-2 sm:p-4">
       <CardHeader>
-        <CardTitle className="font-headline text-2xl">
+        <CardTitle className="text-2xl font-extrabold">
           Choose a new password
         </CardTitle>
         {!linkInvalid && (
@@ -102,7 +102,7 @@ function ResetPasswordCard() {
       </CardHeader>
       <CardContent>
         {linkInvalid ? (
-          <p className="text-sm" role="alert">
+          <p className="text-sm text-brand-coral" role="alert">
             This reset link is invalid or has expired. Links work once, for 30
             minutes.
           </p>
@@ -118,6 +118,7 @@ function ResetPasswordCard() {
                     <FormControl>
                       <Input
                         type="password"
+                        autoComplete="new-password"
                         placeholder="••••••••"
                         {...field}
                       />
@@ -135,6 +136,7 @@ function ResetPasswordCard() {
                     <FormControl>
                       <Input
                         type="password"
+                        autoComplete="new-password"
                         placeholder="••••••••"
                         {...field}
                       />
@@ -144,19 +146,19 @@ function ResetPasswordCard() {
                 )}
               />
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isLoading && <Loader2 className="animate-spin" />}
                 Set New Password
               </Button>
             </form>
           </Form>
         )}
-        <div className="mt-4 text-center text-sm">
+        <div className="mt-6 text-center text-sm">
           {linkInvalid ? (
-            <Link href="/forgot-password" className="underline">
+            <Link href="/forgot-password" className="font-medium text-brand-orange transition hover:text-brand-yellow">
               Request a new link
             </Link>
           ) : (
-            <Link href="/login" className="underline">
+            <Link href="/login" className="font-medium text-brand-orange transition hover:text-brand-yellow">
               Back to sign in
             </Link>
           )}

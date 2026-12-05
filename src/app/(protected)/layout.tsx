@@ -10,7 +10,9 @@ export default function ProtectedLayout({
     <CallProvider>
       <div className="relative flex min-h-screen w-full flex-col">
         <Header />
-        <main className="flex-1">{children}</main>
+        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 py-6 sm:px-6 sm:py-10">
+          {children}
+        </main>
       </div>
     </CallProvider>
   );

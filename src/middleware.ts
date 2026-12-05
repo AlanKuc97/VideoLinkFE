@@ -6,7 +6,7 @@ export function middleware(request: NextRequest) {
   const isAuthenticated = request.cookies.get('authenticated')?.value === 'true';
   const { pathname } = request.nextUrl;
 
-  const protectedRoutes = ['/', '/chat', '/interests'];
+  const protectedRoutes = ['/', '/chat'];
   const isProtectedRoute = protectedRoutes.some(route => 
     route === '/' ? pathname === route : pathname.startsWith(route)
   );
@@ -26,5 +26,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/chat/:path*', '/interests', '/login', '/register'],
+  matcher: ['/', '/chat/:path*', '/login', '/register'],
 };
