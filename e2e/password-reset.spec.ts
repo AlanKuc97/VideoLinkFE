@@ -8,10 +8,10 @@ test('resets a forgotten password through the emailed link', async ({
 }) => {
   const { email } = await newUser('Ann');
   await page.goto('/login');
-  await page.getByRole('link', { name: 'Forgot password?' }).click();
+  await page.getByRole('link', { name: 'Forgot?' }).click();
   await expect(page).toHaveURL('/forgot-password');
 
-  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Email Address').fill(email);
   await page.getByRole('button', { name: 'Send Reset Link' }).click();
   await expect(page.getByRole('status')).toContainText(email);
 
@@ -47,7 +47,7 @@ test('resets a forgotten password through the emailed link', async ({
 
 test('an unknown email gets the same answer', async ({ page }) => {
   await page.goto('/forgot-password');
-  await page.getByLabel('Email').fill('nobody@example.com');
+  await page.getByLabel('Email Address').fill('nobody@example.com');
   await page.getByRole('button', { name: 'Send Reset Link' }).click();
   await expect(page.getByRole('status')).toContainText('If an account exists');
 });
