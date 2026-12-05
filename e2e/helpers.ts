@@ -131,3 +131,26 @@ export async function rawSearcher(user: TestUser, location: Location) {
       api('POST', `/core/v1/searches/${search.body.id}/match`, undefined, user.accessToken),
   };
 }
+
+const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
+
+/** Waits for the newest email to `email` in Mailpit and returns the reset link's path and query. */
+export async function resetLinkFor(email: string): Promise<string> {
+  let link: string | undefined;
+  await expect
+    .poll(async () => {
+      const search = await fetch(
+        `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`
+      ).then((response) => response.json());
+      const id = search.messages?.[0]?.ID;
+      if (!id) return undefined;
+      const message = await fetch(`${MAILPIT}/api/v1/message/${id}`).then(
+        (response) => response.json()
+      );
+      link = message.Text.match(/https?:\/\/\S+\/reset-password\?token=\S+/)?.[0];
+      return link;
+    })
+    .toBeDefined();
+  const url = new URL(link!);
+  return url.pathname + url.search;
+}

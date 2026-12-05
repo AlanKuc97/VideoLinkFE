@@ -37,3 +37,6 @@ npm run test:e2e
 
 The end-to-end tests run real calls between two browsers with fake cameras. They need a running backend, by default on
 `http://localhost:8080` (override with `E2E_BACKEND_URL`), and create users in its database.
+The password reset tests read the reset email from [Mailpit](https://mailpit.axllent.org) at `http://localhost:8025`
+(override with `E2E_MAILPIT_URL`), so the backend must send its mail there (`SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`;
+the backend's `docker compose` starts Mailpit).

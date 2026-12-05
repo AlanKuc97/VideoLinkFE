@@ -19,3 +19,24 @@ export const loginUser = (data: LoginData): Promise<Tokens> => {
     body: JSON.stringify(data),
   });
 };
+
+/** Always succeeds for a valid email, so it never reveals whether an account exists. */
+export const requestPasswordReset = (email: string): Promise<null> => {
+  return apiClient('/authorization/v1/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+};
+
+/** The error code for an unknown, expired or already used reset link. */
+export const INVALID_RESET_TOKEN = 'ERR006';
+
+export const resetPassword = (
+  token: string,
+  newPassword: string
+): Promise<null> => {
+  return apiClient('/authorization/v1/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ token, new_password: newPassword }),
+  });
+};

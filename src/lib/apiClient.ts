@@ -8,7 +8,9 @@ const AUTH_PATH = '/authorization/';
 export class ApiError extends Error {
   constructor(
     readonly status: number,
-    message: string
+    message: string,
+    /** The backend's error code, such as ERR006. */
+    readonly code?: string
   ) {
     super(message);
     this.name = 'ApiError';
@@ -69,7 +71,8 @@ const apiClient = async (path: string, options: RequestInit = {}) => {
     const error = await response.json().catch(() => ({}));
     throw new ApiError(
       response.status,
-      error.message || error.detail || 'An API error occurred'
+      error.message || error.detail || 'An API error occurred',
+      error.code
     );
   }
 
