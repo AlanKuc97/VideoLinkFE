@@ -58,9 +58,9 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <Card>
+    <Card className="p-2 sm:p-4">
       <CardHeader>
-        <CardTitle className="font-headline text-2xl">
+        <CardTitle className="text-2xl font-extrabold">
           Forgot your password?
         </CardTitle>
         <CardDescription>
@@ -71,8 +71,8 @@ export default function ForgotPasswordPage() {
       </CardHeader>
       <CardContent>
         {sentTo ? (
-          <p className="text-sm" role="status">
-            If an account exists for <strong>{sentTo}</strong>, we&apos;ve sent
+          <p className="text-sm text-brand-lavender" role="status">
+            If an account exists for <strong className="text-white">{sentTo}</strong>, we&apos;ve sent
             a link to reset its password. The link works for 30 minutes.
           </p>
         ) : (
@@ -83,23 +83,23 @@ export default function ForgotPasswordPage() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel>Email Address</FormLabel>
                     <FormControl>
-                      <Input placeholder="name@example.com" {...field} />
+                      <Input type="email" autoComplete="email" placeholder="you@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isLoading && <Loader2 className="animate-spin" />}
                 Send Reset Link
               </Button>
             </form>
           </Form>
         )}
-        <div className="mt-4 text-center text-sm">
-          <Link href="/login" className="underline">
+        <div className="mt-6 text-center text-sm">
+          <Link href="/login" className="font-medium text-brand-orange transition hover:text-brand-yellow">
             Back to sign in
           </Link>
         </div>

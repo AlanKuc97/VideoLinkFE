@@ -1,4 +1,4 @@
-# **App Name**: ConnectNow
+# **App Name**: VideoLink
 
 ## Core Features:
 
@@ -11,10 +11,10 @@
 
 ## Style Guidelines:
 
-- Primary color: Indigo (#4B0082) to convey trust and connection.
-- Background color: Very light indigo (#F0F8FF), a subtle backdrop.
-- Accent color: Violet (#8A2BE2), for highlights and CTAs.
-- Body font: 'Inter', a grotesque-style sans-serif, for a modern, machined look.
-- Headline font: 'Space Grotesk', for the same techy, scientific look in prominent titles.
-- Clean, intuitive layout with focus on video display. Use of cards and modals for additional information.
-- Subtle transitions and animations for loading states and partner matching.
+- Dark only: deep night background (#160729) with a soft purple, magenta and coral glow.
+- Palette (Tailwind `brand-*`): violet #3B146B (cards, nav), purple #7B208F (borders), magenta #C9349B (selected
+  interests), coral pink #F36A78 (focus, main gradient), coral #F87572 (end call, errors), orange #FF9B55 (radius,
+  next match), warm yellow #FFB458 (status, accents), lavender #D4C6E6 (body text).
+- Main actions use the magenta → coral pink → orange gradient; "Next" uses orange → yellow.
+- Fonts: 'Plus Jakarta Sans' for everything, 'Inter' as fallback.
+- Frosted glass cards (rounded-3xl), pill-shaped interest tags, a rippling radar while searching.

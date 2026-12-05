@@ -4,8 +4,8 @@ import { findButton, logIn, newUser, PASSWORD } from './helpers';
 test('registers and logs in', async ({ page }) => {
   const email = `${crypto.randomUUID()}@example.com`;
   await page.goto('/register');
-  await page.getByLabel('Name').fill('Ann');
-  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Display Name').fill('Ann');
+  await page.getByLabel('Email Address').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByLabel('Date of Birth').fill(new Date().toISOString().slice(0, 10));
   await page.getByRole('button', { name: 'Create Account' }).click();
@@ -22,7 +22,7 @@ test('a wrong password is explained without reloading', async ({ page }) => {
   const { email } = await newUser('Ann');
   await logIn(page, email, 'wrong-password');
   await expect(page.getByText('Wrong email or password', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('Email')).toHaveValue(email);
+  await expect(page.getByLabel('Email Address')).toHaveValue(email);
 });
 
 test('an expired access token is refreshed, an expired session returns to login', async ({
@@ -33,7 +33,7 @@ test('an expired access token is refreshed, an expired session returns to login'
   await expect(findButton(page)).toBeVisible();
 
   await page.evaluate(() => localStorage.setItem('accessToken', 'expired'));
-  await page.goto('/interests');
+  await page.reload();
   await expect(page.getByRole('button', { name: 'Music' })).toBeVisible();
 
   await page.evaluate(() => {

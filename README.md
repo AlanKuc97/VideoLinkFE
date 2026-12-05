@@ -1,4 +1,4 @@
-# ConnectNow (VideoLink front-end)
+# VideoLink front-end
 
 Next.js app for [VideoLinkBE](https://github.com/AlanKuc97/VideoLinkBE): find someone nearby who shares your interests and
 video call them over WebRTC.
@@ -22,9 +22,11 @@ does not work over plain HTTP.
 
 ## How a call works
 
-`src/lib/callSession.ts` owns one search and the call it leads to: camera, location, signaling socket, polling and the
-WebRTC connection. `CallProvider` (`src/context/CallContext.tsx`) sits in the protected layout so the session survives
-moving between pages; the pages only display its state. The socket must stay open from search to hangup, because closing
+`src/lib/callSession.ts` owns one search and the call it leads to: location, signaling socket, polling and the WebRTC
+connection. `CallProvider` (`src/context/CallContext.tsx`) sits in the protected layout so the session survives moving
+between pages; the pages only display its state. The provider also owns the camera: it opens when the setup screen
+appears (for the preview), is lent to each session, and is released only on logout or when the protected pages unmount.
+The microphone and camera switches therefore carry over from the preview into every call. The socket must stay open from search to hangup, because closing
 it deletes the search or ends the call. Reloading the page therefore ends a call.
 
 ## Tests

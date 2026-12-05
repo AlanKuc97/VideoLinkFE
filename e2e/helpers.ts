@@ -55,9 +55,9 @@ export async function newUser(name: string): Promise<TestUser> {
 
 export async function logIn(page: Page, email: string, password = PASSWORD) {
   await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Email Address').fill(email);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.getByRole('button', { name: 'Continue to Match Setup' }).click();
 }
 
 /** Opens a logged-in browser session that records every camera stream it hands out. */
@@ -84,12 +84,18 @@ export async function openSession(
     };
   });
   await logIn(page, user.email);
-  await expect(findButton(page)).toBeVisible();
+  await expect(findButton(page)).toBeEnabled();
   return page;
 }
 
 export const findButton = (page: Page) =>
-  page.getByRole('button', { name: 'Find a Partner' });
+  page.getByRole('button', { name: 'Find a Match' });
+
+/** Each page opens one camera stream, on the setup screen, and keeps it between calls. */
+export async function expectCameraOpen(page: Page) {
+  const all = await tracks(page);
+  expect(all.filter((track) => track.readyState === 'live')).toHaveLength(2);
+}
 
 export const tracks = (page: Page) =>
   page.evaluate(() =>

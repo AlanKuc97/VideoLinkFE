@@ -5,7 +5,7 @@ import type { Match, SignalMessage } from './types';
 
 export type CallStatus =
   | 'idle'
-  | 'preparing' // asking for camera, microphone and location
+  | 'preparing' // asking for the location and creating the search
   | 'searching'
   | 'connecting' // matched, call not established yet
   | 'in-call'
@@ -15,7 +15,6 @@ export type CallStatus =
 export interface CallState {
   status: CallStatus;
   match: Match | null;
-  localStream: MediaStream | null;
   remoteStream: MediaStream | null;
   error: string | null;
 }
@@ -23,7 +22,6 @@ export interface CallState {
 export const IDLE_STATE: CallState = {
   status: 'idle',
   match: null,
-  localStream: null,
   remoteStream: null,
   error: null,
 };
@@ -40,7 +38,8 @@ const SIGNALING_URL = `${process.env.NEXT_PUBLIC_WEBSOCKET_URL}/signaling`.repla
 
 /**
  * One search and the call it leads to. The signaling socket has to stay open the whole time:
- * closing it deletes the search, or ends the call for the partner.
+ * closing it deletes the search, or ends the call for the partner. The camera stream is lent by
+ * the caller, which keeps it open between sessions and stops it itself.
  */
 export class CallSession {
   private state: CallState = IDLE_STATE;
@@ -59,16 +58,15 @@ export class CallSession {
   /** Offer and candidates that arrived before we learned about the match. */
   private early: SignalMessage[] = [];
   private pendingCandidates: RTCIceCandidateInit[] = [];
+  private localStream: MediaStream | null = null;
 
   constructor(private readonly onChange: (state: CallState) => void) {}
 
-  async start(radiusKm: number) {
+  async start(radiusKm: number, localStream: MediaStream) {
     try {
+      this.localStream = localStream;
       this.update({ status: 'preparing' });
       // Ask for everything up front: a match has to be answered within 30 seconds
-      const localStream = await getMedia();
-      if (this.ended) return stopStream(localStream);
-      this.update({ localStream });
       const { latitude, longitude } = (await getPosition()).coords;
       if (this.ended) return;
       this.iceServers = await getIceServers();
@@ -87,14 +85,13 @@ export class CallSession {
     }
   }
 
-  /** Ends the search or call and releases the camera, without reporting a new state. */
+  /** Ends the search or call, without reporting a new state. The camera stays open. */
   dispose() {
     this.ended = true;
     clearTimeout(this.pollTimer);
     clearTimeout(this.answerTimer);
     this.closePeerConnection();
     this.socket?.close();
-    stopStream(this.state.localStream);
   }
 
   private update(change: Partial<CallState>) {
@@ -105,8 +102,7 @@ export class CallSession {
 
   private end(status: 'partner-left' | 'error', error: string | null = null) {
     if (this.ended) return;
-    stopStream(this.state.localStream);
-    this.update({ status, error, localStream: null, remoteStream: null });
+    this.update({ status, error, remoteStream: null });
     this.dispose();
   }
 
@@ -259,7 +255,7 @@ export class CallSession {
     this.closePeerConnection();
     const pc = new RTCPeerConnection({ iceServers: this.iceServers });
     this.pc = pc;
-    const { localStream } = this.state;
+    const { localStream } = this;
     localStream?.getTracks().forEach((track) => pc.addTrack(track, localStream));
     pc.ontrack = ({ streams }) => this.update({ remoteStream: streams[0] });
     pc.onicecandidate = ({ candidate }) => {
@@ -303,24 +299,6 @@ export class CallSession {
   private closePeerConnection() {
     this.pc?.close();
     this.pc = null;
-  }
-}
-
-function stopStream(stream: MediaStream | null) {
-  stream?.getTracks().forEach((track) => track.stop());
-}
-
-async function getMedia(): Promise<MediaStream> {
-  // Browsers hide mediaDevices on pages that are neither HTTPS nor localhost
-  if (!navigator.mediaDevices) {
-    throw new Error('Video calls need HTTPS or localhost.');
-  }
-  try {
-    return await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-  } catch {
-    throw new Error(
-      'Could not access your camera and microphone. Please allow them in your browser settings.'
-    );
   }
 }
 
